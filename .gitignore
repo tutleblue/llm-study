@@ -2,3 +2,5 @@
 __pycache__/
 *.log
 LLM_학습자료_추가프롬프트_실전편.md
+node_modules/
+.wrangler/

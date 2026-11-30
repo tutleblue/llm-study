@@ -1,0 +1,27 @@
+{
+  "name": "llm-st",
+  "version": "1.0.0",
+  "description": "하루 30분, 터미널처럼 배우는 LLM 실전 지식. 듀오링고식 짧은 레슨, 즉시 채점, 연속 학습일, 간격 반복 복습.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tutleblue/llm-study.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/tutleblue/llm-study/issues"
+  },
+  "homepage": "https://github.com/tutleblue/llm-study#readme",
+  "devDependencies": {
+    "wrangler": "^4.169.1"
+  }
+}

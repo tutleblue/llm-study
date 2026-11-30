@@ -117,6 +117,7 @@
       '<span class="k">progress</span><span>' + bar(allDn, LESSONS.length, 12) + " " + allDn + "/" + LESSONS.length + " 레슨</span>" +
       '<span class="k">xp</span><span class="yellow">' + s.xp + "</span>" +
       '<span class="k">review</span><span>' + (due ? '<button class="blue mono" data-go="#/review">' + due + "문제 대기 →</button>" : '<span class="dim">대기 없음</span>') + "</span>" +
+      '<span class="k">sync</span><span id="sync-status">' + syncText() + "</span>" +
       "</div>";
 
     if (ni >= 0) {
@@ -479,6 +480,21 @@
     });
   }
 
+  /* ---------- sync 표시 ---------- */
+  var SY = window.Sync;
+  function syncText() {
+    if (!SY || !SY.enabled) return '<span class="dim">이 기기에만 저장</span>';
+    var st = SY.status();
+    if (st === "saving") return '<span class="blue">↻ 저장 중…</span>';
+    if (st === "saved") return '<span class="green">✔ 서버에 저장됨</span>';
+    if (st === "offline") return '<span class="orange">● 오프라인 · 기기에 저장, 연결되면 올림</span>';
+    if (st === "error") return '<button class="red mono" data-act-sync="retry">⚠ 저장 실패 · 다시 시도</button>';
+    return '<span class="dim">확인 중…</span>';
+  }
+  if (SY && SY.onChange) SY.onChange(function () { var el = document.getElementById("sync-status"); if (el) el.innerHTML = syncText(); });
+  window.addEventListener("llmstudy:synced", function () { if (!document.body.classList.contains("in-lesson")) route(); });
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-act-sync]") && SY) SY.syncNow(); });
+
   /* ---------- stats ---------- */
   function renderStats() {
     var s = S.get(), doneIds = Object.keys(s.done).filter(function (id) { return BYID[id]; });
@@ -497,14 +513,38 @@
       return "<div>" + esc(unitTag(w)) + " " + bar(dn, ls.length, 12) + " " + dn + "/" + ls.length + "</div>";
     }).join("") + "</div>";
 
+    h += cmd("sync --status");
+    if (SY && SY.enabled) {
+      h += '<div class="out kv"><span class="k">상태</span><span id="sync-status">' + syncText() + "</span></div>";
+      h += '<div class="out dim">진도는 이 기기와 서버에 함께 저장됩니다. 다른 기기(폰·PC)에서 이어 하려면 그 기기의 이 화면에 아래 동기화 키를 입력하세요. 키는 비밀번호처럼 다루세요.</div>';
+      h += '<div class="box"><h4>이 기기의 동기화 키</h4><div class="mono" id="sy-key">••••-••••-••••-••••-••••-••••</div>' +
+        '<button class="btn ghost" id="sy-show">키 보기·복사</button></div>';
+      h += '<div class="box"><h4>다른 기기의 진도 이어받기</h4><input class="code" id="sy-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="동기화 키">' +
+        '<button class="btn" id="sy-connect">이 키로 연결</button><div class="dim mono" id="sy-msg"></div></div>';
+    } else {
+      h += '<div class="out dim">이 주소에서는 진도가 이 기기에만 저장됩니다.</div>';
+    }
     h += cmd("backup --help");
-    h += '<div class="out dim">진도는 이 기기의 브라우저에만 저장됩니다. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 백업 코드를 복사해 두세요.</div>';
     h += '<div class="box"><button class="btn ghost" id="bk-export">백업 코드 만들기</button><textarea class="code" id="bk-out" readonly hidden aria-label="백업 코드"></textarea>' +
       '<button class="btn ghost" id="bk-show-import">백업 코드 붙여넣기</button><div id="bk-imp" hidden><textarea class="code" id="bk-in" aria-label="붙여넣을 백업 코드"></textarea><button class="btn" id="bk-apply">이 코드로 진도 덮어쓰기</button></div></div>';
     h += '<div class="box"><button class="btn ghost red" id="bk-reset">진도 모두 지우기</button></div>';
     h += '<div class="out dimmer">llm-study v' + esc(C.version) + "</div>";
     app.innerHTML = h;
 
+    if (SY && SY.enabled) {
+      document.getElementById("sy-show").onclick = function () {
+        document.getElementById("sy-key").textContent = SY.key();
+        if (navigator.clipboard) navigator.clipboard.writeText(SY.key()).then(function () { toast("동기화 키를 복사했어요"); }, function () {});
+      };
+      document.getElementById("sy-connect").onclick = function () {
+        var v = document.getElementById("sy-in").value, msg = document.getElementById("sy-msg");
+        if (!v.trim()) return;
+        if (!confirm("이 키의 진도와 지금 기기의 진도를 합쳐서 이어갑니다. 계속할까요?")) return;
+        msg.textContent = "연결 중…";
+        SY.connect(v).then(function () { toast("연결했어요. 이제 두 기기가 같은 진도를 씁니다"); route(); },
+          function (e) { msg.textContent = "⚠ " + (e && e.message || "연결하지 못했어요"); });
+      };
+    }
     document.getElementById("bk-export").onclick = function () {
       var ta = document.getElementById("bk-out"); ta.hidden = false; ta.value = S.exportCode(); ta.select();
       if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { toast("백업 코드를 복사했어요"); }, function () { toast("코드를 길게 눌러 복사하세요"); });
@@ -523,6 +563,10 @@
   /* ---------- router ---------- */
   function route() {
     var h = location.hash.replace(/^#\/?/, ""), parts = h.split("/");
+    if (parts[0] === "import" && parts[1]) { // 옛 주소에서 이사 올 때 들고 온 진도
+      try { S.mergeCode(decodeURIComponent(parts.slice(1).join("/"))); toast("이전 주소의 진도를 가져왔어요"); } catch (e) { toast("이전 진도를 읽지 못했어요"); }
+      history.replaceState(null, "", location.pathname + "#/"); parts = [""];
+    }
     if (parts[0] !== "lesson") { document.body.classList.remove("in-lesson"); P = null; }
     if (parts[0] === "lesson" && parts[1]) {
       var idx = LESSONS.indexOf(BYID[parts[1]]);
@@ -539,4 +583,5 @@
   }
   window.addEventListener("hashchange", route);
   route();
+  if (SY && SY.start) SY.start();
 })();

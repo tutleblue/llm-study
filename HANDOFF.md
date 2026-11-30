@@ -79,7 +79,7 @@ LLM 실전 지식(프롬프트 엔지니어링, 바이브코딩, Agent Skills, R
 
 - 배포됨
   - 저장소: https://github.com/tutleblue/llm-study (main 브랜치 `/docs`)
-  - 앱 주소: https://tutleblue.github.io/llm-study/
+  - 앱 주소: https://llmstudy.gudaling.dev (옛 주소 https://tutleblue.github.io/llm-study/ 는 자동 이동)
   - gh CLI에는 계정 이름이 `jykim5215`로 표시되지만 실제 GitHub 로그인은 `tutleblue`다(같은 계정).
 - 콘텐츠
   - 대주제 01 LLM 동작 원리, 대주제 02 프롬프트 엔지니어링 기본: 각 15레슨
@@ -116,3 +116,36 @@ LLM 실전 지식(프롬프트 엔지니어링, 바이브코딩, Agent Skills, R
   - 실제 클릭으로 복사가 되는 것을 확인했다
 - 다음 할 일
   1. 대주제 04(평가)를 실전편 지침대로 쓴다(P2 "고쳤다는데", P1 검증, P13 검수 기준)
+
+## 서버 이전과 진도 저장 (v0.6.0, 2026-11-30)
+
+- **주소**: https://llmstudy.gudaling.dev
+  - Cloudflare Worker `llm-study`가 맡는다. 커스텀 도메인이고, gudaling.dev 존은 jykim5215 Cloudflare 계정에 있다.
+  - 옛 주소 `tutleblue.github.io/llm-study`는 `docs/js/sync.js`가 새 주소로 보낸다. 이때 진도를 `#/import/<백업코드>` 해시에 담아 넘기고, 받은 쪽은 기존 진도와 합친다. 해시는 서버로 전송되지 않는다.
+- **구성**
+  - `wrangler.jsonc`: 정적 자산은 `docs/`, `/api/*`만 Worker 코드가 처리한다(`run_worker_first`).
+  - `server/worker.js`: 진도 API
+  - `server/migrations/0001_progress.sql`: D1 테이블
+  - D1 데이터베이스 `llm-study-db`(id a1343127-881d-43f9-90cd-8b5f1e6bdab5)
+  - `docs/_headers`: CSP·X-Frame-Options 등 보안 헤더
+- **API** (`/api/progress`)
+  - GET 200 `{data, rev}` / 404
+  - PUT `{data, baseRev}` 200 `{rev}` / 409 `{data, rev}`(다른 기기가 먼저 저장함)
+  - DELETE 204
+  - 다른 출처(Origin)에서 온 요청은 403, 키가 없거나 형식이 틀리면 401, 본문이 512KB를 넘으면 413
+- **인증: 동기화 키**
+  - 각 기기가 base32 24자(120비트) 키를 만들어 `Authorization: Bearer`로 보낸다.
+  - 서버는 `SHA-256("llmstudy:"+키)`만 저장하고 키 원문은 저장하지 않는다.
+  - 다른 기기에서 이어 하려면 stats 탭의 "다른 기기의 진도 이어받기"에 키를 입력한다. 그러면 두 기기의 진도가 합쳐진다.
+- **합치기** (`Store.merge`)
+  - 레슨 완료(done): 최고 정답률은 큰 값, 날짜는 최신
+  - 복습(review): 다음 복습일이 늦은 쪽
+  - 카드: 합집합
+  - XP·학습시간: `dev[기기ID]`에 기기별로 세고 합계를 다시 계산한다(동시에 공부해도 덜 세지 않음). 기기별 기록이 없던 옛 데이터는 `legacy` 칸에 넣는다.
+- **오프라인**: 기기에 저장해 두었다가 온라인이 되면 올린다. 화면을 떠날 때는 keepalive로 올린다.
+- **배포**: `npx wrangler deploy`(정적+API 한 번에). DB 스키마가 바뀌면 `npx wrangler d1 migrations apply llm-study-db --remote`.
+- **로컬 시험**: `.claude/launch.json`의 `llm-study-worker`(wrangler dev, 포트 8788). `localhost`와 `127.0.0.1`은 출처가 달라 저장 공간이 따로라서 두 기기처럼 시험할 수 있다.
+- **확인한 것**
+  - 로컬: 연결, 동시 저장 충돌, XP 합산(25 → 40), 옛 주소 이사
+  - 운영: API 왕복(200·409·204), 보안 헤더
+- 참고: gudaling.dev 존의 Cloudflare Web Analytics 비콘 스크립트는 CSP에 막혀 실행되지 않는다(앱 동작과 무관).

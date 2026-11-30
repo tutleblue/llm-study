@@ -136,7 +136,9 @@ body.in-lesson #tabbar{display:none}
 .card .t{font-weight:700;color:var(--fg-hi);margin:2px 0 6px}
 .card .b{font-size:14.5px;line-height:1.65}
 .card.locked{opacity:.45}
-textarea.code{width:100%;min-height:110px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:12px;padding:10px}
+textarea.code,input.code{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:12px;padding:10px}
+textarea.code{min-height:110px}
+input.code{min-height:48px;font-size:15px;letter-spacing:.04em;margin:6px 0 10px}
 .toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + var(--safe-b) + 16px);transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:13px;z-index:30;max-width:90vw}
 .empty{color:var(--dim);font-family:var(--mono);font-size:13.5px;padding:8px 0}
 .pop{animation:pop .35s ease-out}

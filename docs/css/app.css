@@ -70,7 +70,7 @@ body.in-lesson #app{padding-bottom:0}
 #tabbar button .ic{font-size:17px;line-height:1}
 #tabbar button.on{color:var(--green)}
 #tabbar button .badge{background:var(--orange);color:#0d1117;border-radius:8px;padding:0 5px;font-size:11px;margin-left:3px;font-weight:700}
-body.in-lesson #tabbar{display:none}
+body.in-lesson #tabbar,#tabbar[hidden]{display:none}
 
 /* ---------- lesson player ---------- */
 .lesson{display:flex;flex-direction:column;min-height:100dvh}

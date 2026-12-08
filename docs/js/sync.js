@@ -1,4 +1,4 @@
-/* 서버 동기화 — llmstudy.gudaling.dev 의 /api/progress 에 진도를 저장한다.
+/* 서버 동기화 — aist.gudaling.dev 의 /api/progress 에 진도를 저장한다.
  * - 기기마다 무작위 '동기화 키'(120비트)를 만들고, 다른 기기에서 같은 키를 입력하면 진도가 이어진다.
  * - 오프라인이면 기기에만 저장해 두었다가 다시 연결되면 올린다.
  * - 두 기기가 동시에 저장하면 서버가 409를 주고, 여기서 합친 뒤 다시 올린다.
@@ -6,18 +6,32 @@
 (function () {
   "use strict";
   var S = window.Store;
-  var NEW_ORIGIN = "https://llmstudy.gudaling.dev";
+  var NEW_ORIGIN = "https://aist.gudaling.dev";
+  var OLD_HOSTS = /(\.github\.io|^llmstudy\.gudaling\.dev)$/i; // 옛 주소들
   var SKEY = "llmstudy.sync";
   var API = "/api/progress";
   var ALPH = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-  /* ---- 옛 주소(GitHub Pages)에서 왔으면 진도를 들고 새 주소로 이사 ---- */
-  if (/\.github\.io$/i.test(location.hostname)) {
+  /* ---- 옛 주소: 새 주소를 보여 주고, 진도와 동기화 키를 들고 이사 ----
+   * 저장 공간(localStorage)은 주소마다 따로라서, 옛 주소의 진도는 옛 주소에서만 읽을 수 있다.
+   * 그래서 옛 주소 페이지가 진도와 키를 해시(#)에 담아 새 주소로 넘긴다. 해시는 서버로 전송되지 않는다. */
+  if (OLD_HOSTS.test(location.hostname)) {
     S.load();
-    var target = NEW_ORIGIN + "/" + (S.isEmpty() ? "" : "#/import/" + encodeURIComponent(S.exportCode())); // 해시는 서버로 전송되지 않는다
-    location.replace(target);
+    var oldMeta = null;
+    try { oldMeta = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch (e) {}
+    var oldKey = oldMeta && /^[A-Z2-7]{24}$/.test(oldMeta.key) ? oldMeta.key : "-";
+    var code = S.isEmpty() ? "-" : encodeURIComponent(S.exportCode());
+    var target = NEW_ORIGIN + "/" + (oldKey === "-" && code === "-" ? "" : "#/move/" + oldKey + "/" + code);
+    window.MOVED = { url: target, host: NEW_ORIGIN.replace(/^https:\/\//, ""), lessons: Object.keys(S.get().done).length };
     window.Sync = { disabled: true, status: function () { return "moved"; }, onChange: function () {} };
     return;
+  }
+
+  /* ---- 새 주소: 옛 주소에서 넘어온 키·진도 받기 ---- */
+  var mv = /^#\/move\/([A-Z2-7]{24}|-)\/(.+)$/.exec(location.hash);
+  if (mv) {
+    if (mv[1] !== "-") { try { localStorage.setItem(SKEY, JSON.stringify({ key: mv[1], rev: 0, dirty: true })); } catch (e) {} }
+    history.replaceState(null, "", location.pathname + (mv[2] === "-" ? "#/" : "#/import/" + mv[2])); // 진도는 app.js 가 합친다
   }
   var enabled = location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 

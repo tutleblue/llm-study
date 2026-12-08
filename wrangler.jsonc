@@ -10,7 +10,11 @@
     "run_worker_first": ["/api/*"],
     "not_found_handling": "none"
   },
-  "routes": [{ "pattern": "llmstudy.gudaling.dev", "custom_domain": true }],
+  // aist 가 현재 주소. llmstudy 는 옛 주소라 남겨 두고, 앱이 진도를 들고 새 주소로 옮겨 준다(sync.js)
+  "routes": [
+    { "pattern": "aist.gudaling.dev", "custom_domain": true },
+    { "pattern": "llmstudy.gudaling.dev", "custom_domain": true }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

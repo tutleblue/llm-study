@@ -55,11 +55,11 @@
   function bar(done, total, width) {
     width = width || 10;
     var n = total ? Math.round(done / total * width) : 0;
-    return '<span class="meter"><span class="on">' + "█".repeat(n) + '</span><span class="off">' + "░".repeat(width - n) + "</span></span>";
+    return '<span class="meter" aria-hidden="true"><span class="on">' + "█".repeat(n) + '</span><span class="off">' + "░".repeat(width - n) + "</span></span>";
   }
   function titlebar(path) {
     var dn = LESSONS.filter(function (x) { return isDone(x.lesson.id); }).length;
-    return '<div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="path">' + esc(path) +
+    return '<div class="titlebar"><span class="path">' + esc(path) +
       '</span><span class="chip">' + dn + "/" + LESSONS.length + "</span></div>";
   }
   function cmd(c) { return '<div class="cmd"><span class="ps">$</span> ' + esc(c) + "</div>"; }
@@ -100,7 +100,7 @@
     var due = S.dueReviews().length;
     tabbar.innerHTML = '<div class="in">' + TABS.map(function (t) {
       var badge = t[0] === "review" && due ? '<span class="badge">' + due + "</span>" : "";
-      return '<button data-go="#/' + t[0] + '" class="' + (cur === t[0] ? "on" : "") + '" aria-label="' + t[2] + '"><span class="ic">' + t[1] + "</span><span>" + t[2] + badge + "</span></button>";
+      return '<button data-go="#/' + t[0] + '" class="' + (cur === t[0] ? "on" : "") + '"' + (cur === t[0] ? ' aria-current="page"' : "") + '><span class="ic" aria-hidden="true">' + t[1] + "</span><span>" + t[2] + badge + "</span></button>";
     }).join("") + "</div>";
   }
   tabbar.addEventListener("click", function (e) {
@@ -135,26 +135,26 @@
     C.weeks.forEach(function (w, wi) {
       var last = wi === C.weeks.length - 1;
       if (!w.days) {
-        h += '<div class="row soon"><span class="pre">' + (last ? "└── " : "├── ") + '</span><span class="st dim">   </span><span class="nm">' + esc(unitTag(w)) + "/ " + esc(w.title) + "<small>준비 중</small></span></div>";
+        h += '<div class="row soon"><span class="pre" aria-hidden="true">' + (last ? "└── " : "├── ") + '</span><span class="st dim">   </span><span class="nm">' + esc(unitTag(w)) + "/ " + esc(w.title) + "<small>준비 중</small></span></div>";
         return;
       }
       var ls = LESSONS.filter(function (x) { return x.week === w; });
       var dn = ls.filter(function (x) { return isDone(x.lesson.id); }).length;
       var open = w.id in s.open ? s.open[w.id] : (ni >= 0 && LESSONS[ni].week === w); // 지금 공부할 대주제는 기본으로 펼침
-      h += '<button class="row week" data-week="' + w.id + '" aria-expanded="' + !!open + '"><span class="pre">' + (last ? "└── " : "├── ") + '</span><span class="st blue">' + (open ? "▾" : "▸") + '</span><span class="nm">' + esc(unitTag(w)) + "/ " + esc(w.title) +
+      h += '<button class="row week" data-week="' + w.id + '" aria-expanded="' + !!open + '"><span class="pre" aria-hidden="true">' + (last ? "└── " : "├── ") + '</span><span class="st blue" aria-hidden="true">' + (open ? "▾" : "▸") + '</span><span class="nm">' + esc(unitTag(w)) + "/ " + esc(w.title) +
         "<small>" + bar(dn, ls.length, 10) + " " + dn + "/" + ls.length + "</small></span></button>";
       if (!open) return;
       var bar1 = last ? "   " : "│  ";
       w.days.forEach(function (d, di) {
         var lastD = di === w.days.length - 1;
-        h += '<div class="row day"><span class="pre">' + bar1 + (lastD ? "└─ " : "├─ ") + '</span><span class="nm">ch' + (di + 1) + "/ " + esc(d.title) + "</span></div>";
+        h += '<div class="row day"><span class="pre" aria-hidden="true">' + bar1 + (lastD ? "└─ " : "├─ ") + '</span><span class="nm">ch' + (di + 1) + "/ " + esc(d.title) + "</span></div>";
         var bar2 = bar1 + (lastD ? "   " : "│  ");
         d.lessons.forEach(function (l, li) {
           var idx = LESSONS.indexOf(BYID[l.id]);
           var done = isDone(l.id), un = isUnlocked(idx), nxt = idx === ni;
-          var st = done ? '<span class="green">[✓]</span>' : nxt ? '<span class="green">[&gt;]</span>' : un ? "[ ]" : '<span class="dimmer">[·]</span>';
+          var st = (done ? '<span class="green" aria-hidden="true">[✓]</span><span class="sr-only">완료, </span>' : nxt ? '<span class="green" aria-hidden="true">[&gt;]</span><span class="sr-only">다음 레슨, </span>' : un ? '<span aria-hidden="true">[ ]</span>' : '<span class="dimmer" aria-hidden="true">[·]</span><span class="sr-only">잠김, </span>');
           var cls = "row lsn" + (nxt ? " next" : "") + (!un ? " locked" : "");
-          h += '<button class="' + cls + '" data-lesson="' + esc(l.id) + '"><span class="pre">' + bar2 + (li === d.lessons.length - 1 ? "└─ " : "├─ ") + '</span><span class="st">' + st + '</span><span class="nm">' + esc(l.title) +
+          h += '<button class="' + cls + '" data-lesson="' + esc(l.id) + '"' + (!un ? ' aria-disabled="true"' : "") + '><span class="pre" aria-hidden="true">' + bar2 + (li === d.lessons.length - 1 ? "└─ " : "├─ ") + '</span><span class="st">' + st + '</span><span class="nm">' + esc(l.title) +
             (done ? "<small>정답률 " + Math.round(s.done[l.id].best * 100) + "% · 다시 하기</small>" : "") + "</span></button>";
         });
       });
@@ -559,6 +559,26 @@
       if (confirm("모든 진도·XP·복습·카드를 지웁니다. 되돌릴 수 없어요. 계속할까요?")) { S.reset(); toast("초기화했어요"); route(); }
     };
   }
+
+  /* ---------- 옛 주소: 바뀐 주소 안내 ---------- */
+  function renderMoved(M) {
+    tabbar.hidden = true;
+    var h = titlebar("~/llm-study");
+    h += cmd("cd https://" + M.host);
+    h += '<div class="out"><div class="yellow">주소가 바뀌었어요.</div></div>';
+    h += '<div class="box moved"><h4>새 주소</h4><div class="moved-url">' + esc(M.host) + "</div>" +
+      '<p class="dim">' + (M.lessons ? "이 기기의 진도(완료 레슨 " + M.lessons + "개)와 동기화 키를 그대로 들고 갑니다." : "진도가 없어도 새 주소에서 그대로 시작하면 됩니다.") +
+      " 즐겨찾기나 홈 화면 바로가기는 새 주소로 다시 만들어 주세요.</p>" +
+      '<a class="btn" id="mv-go" href="' + esc(M.url) + '">새 주소로 이동 →</a>' +
+      '<p class="dim mono" id="mv-count" aria-live="polite"></p></div>';
+    app.innerHTML = h;
+    var n = 8, el = document.getElementById("mv-count");
+    (function tick() {
+      if (n <= 0) { location.replace(M.url); return; }
+      el.textContent = n + "초 뒤 자동으로 이동합니다"; n--; setTimeout(tick, 1000);
+    })();
+  }
+  if (window.MOVED) { renderMoved(window.MOVED); return; }
 
   /* ---------- router ---------- */
   function route() {

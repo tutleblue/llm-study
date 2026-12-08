@@ -117,9 +117,22 @@ LLM 실전 지식(프롬프트 엔지니어링, 바이브코딩, Agent Skills, R
 - 다음 할 일
   1. 대주제 04(평가)를 실전편 지침대로 쓴다(P2 "고쳤다는데", P1 검증, P13 검수 기준)
 
+## 주소 변경 aist.gudaling.dev + 디자인 점검 (v0.7.0, 2026-12-08)
+
+- **현재 주소**: https://aist.gudaling.dev (Worker `llm-study`의 커스텀 도메인. `wrangler.jsonc`의 routes)
+- **옛 주소 2개**: `llmstudy.gudaling.dev`(같은 Worker에 남겨 둠), `tutleblue.github.io/llm-study`(GitHub Pages, main의 docs/)
+  - 옛 주소에서는 `sync.js`가 `window.MOVED`를 만들고, `app.js`의 `renderMoved`가 "주소가 바뀌었어요 + 새 주소 + 이동 버튼"을 보여 준 뒤 8초 뒤 자동 이동한다.
+  - 넘기는 값: `#/move/<동기화키 또는 ->/<백업코드 또는 ->`. 새 주소는 키를 그대로 쓰고(서버 진도 이어짐), 백업코드는 `#/import/`로 합친다. 해시는 바로 지운다.
+  - 저장 공간은 주소(출처)마다 따로라서 HTTP 301로 보내면 옛 진도를 읽을 수 없다. 그래서 옛 주소를 지우거나 리디렉트로 바꾸지 않는다.
+- **디자인 점검(Apple HIG 기준) 반영**
+  - 대비: `--dimmer` #6e7681 → #848d97 (배경 4.12 → 5.62:1, 패널 3.77 → 5.14:1), 진도 막대 빈칸 #3d444d → #545d68, 잠긴 카드·비활성 보기는 투명도 대신 색으로
+  - 최소 글자 크기 10~11.5px → 11~12px, `prefers-contrast: more` 대응, 키보드 포커스 표시
+  - 화면 읽기: 트리 선 문자·진도 막대는 숨기고, 레슨 상태를 "완료/다음 레슨/잠김"으로 읽어 준다. 현재 탭에 `aria-current`
+  - 제목 줄의 신호등 점(창 버튼 흉내) 제거, "진도 모두 지우기"는 채운 빨강 대신 테두리 버튼
+
 ## 서버 이전과 진도 저장 (v0.6.0, 2026-11-30)
 
-- **주소**: https://llmstudy.gudaling.dev
+- **주소**: https://llmstudy.gudaling.dev (v0.7.0부터 옛 주소, 위 절 참고)
   - Cloudflare Worker `llm-study`가 맡는다. 커스텀 도메인이고, gudaling.dev 존은 jykim5215 Cloudflare 계정에 있다.
   - 옛 주소 `tutleblue.github.io/llm-study`는 `docs/js/sync.js`가 새 주소로 보낸다. 이때 진도를 `#/import/<백업코드>` 해시에 담아 넘기고, 받은 쪽은 기존 진도와 합친다. 해시는 서버로 전송되지 않는다.
 - **구성**

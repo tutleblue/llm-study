@@ -28,7 +28,7 @@ LLM 실전 지식(프롬프트 엔지니어링, 바이브코딩, Agent Skills, R
 
 ## 3. 기술 방향
 
-- **형태: 웹 배포형**, GitHub Pages(`<user>.github.io/<repo>/`)로 배포한다. 로컬 실행 파일·바로가기·앱 내 업데이트·zip은 만들지 않는다.
+- **형태: 웹 배포형**, Cloudflare Worker(https://aist.gudaling.dev)로 배포한다(처음엔 GitHub Pages였고, 지금 Pages는 옛 주소 안내용). 로컬 실행 파일·바로가기·앱 내 업데이트·zip은 만들지 않는다.
 - **UI: 다크 터미널형(사용자 선택 B안)**. 사용자 요청: "듀오링고식 배치 말고 코드처럼 배치, 직관적이지만 터미널 보는 것처럼". 그래서 홈은 `$ status` 출력, `$ tree course/` 파일 트리, 레슨은 `$ cat …md` 화면, 결과는 `exit code 0` 화면으로 꾸몄다. 레슨 흐름(짧은 레슨, 즉시 채점, 틀린 문제 다시 풀기, XP, 연속 학습일, 카드)은 듀오링고식 그대로 둔다.
 - **진도 저장: 이 기기 브라우저의 localStorage**(`llmstudy.v1`). 서버가 없다. 기기를 바꿀 때는 stats 탭의 백업 코드(base64 JSON)로 옮긴다.
 - **스택**: 빌드 도구·프레임워크 없는 바닐라 JS. 콘텐츠는 JSON 대신 JS 파일(`registerWeek({...})`)로 만들었다. 그래야 fetch 없이 `file://`에서도 열린다.
